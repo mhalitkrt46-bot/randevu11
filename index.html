@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Fizik Tedavi Randevu Sistemi</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f0f4f8; color: #222; }
+  header { background: #1e5f9e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  header h1 { font-size: 18px; margin: 0; }
+  .tabs { display: flex; gap: 4px; background: #164a7c; padding: 0 10px; flex-wrap: wrap; }
+  .tab { padding: 10px 16px; color: #cfe2f5; cursor: pointer; border-radius: 6px 6px 0 0; font-size: 14px; }
+  .tab.active { background: #f0f4f8; color: #1e5f9e; font-weight: 600; }
+  main { padding: 16px; max-width: 1600px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; color: #1e5f9e; }
+  label { display: block; font-size: 13px; margin: 8px 0 4px; color: #444; }
+  input, select, button, textarea { font-size: 14px; padding: 8px 10px; border-radius: 6px; border: 1px solid #cbd5e1; }
+  input, select, textarea { width: 100%; font-family: inherit; }
+  textarea { resize: vertical; min-height: 70px; }
+  button { background: #1e5f9e; color: #fff; border: none; cursor: pointer; }
+  button:hover { background: #164a7c; }
+  button.secondary { background: #64748b; }
+  button.danger { background: #dc2626; }
+  button.small { padding: 4px 8px; font-size: 12px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  th { background: #f8fafc; font-weight: 600; color: #475569; }
+  .personel-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .personel-chip { background: #e0e7ff; padding: 4px 10px; border-radius: 14px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .personel-chip button { background: transparent; color: #dc2626; padding: 0 4px; font-weight: bold; }
+  .small-note { font-size: 12px; color: #64748b; }
+
+  /* BÖLÜM BAŞLIKLARI */
+  .bolum-baslik { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; font-size: 15px; font-weight: 700; }
+  .bolum-baslik .sayac { margin-left: auto; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.3); padding: 3px 10px; border-radius: 12px; }
+  .bolum-elektro { background: #fef3c7; color: #92400e; border-left: 5px solid #d97706; }
+  .bolum-rehab { background: #dcfce7; color: #166534; border-left: 5px solid #16a34a; }
+
+  /* EKLEME KARTLARI */
+  .ekleme-ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .ekleme-ikili { grid-template-columns: 1fr; } }
+  .ekleme-kart { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-top: 4px solid #cbd5e1; }
+  .ekleme-kart.elektro { border-top-color: #d97706; }
+  .ekleme-kart.rehab { border-top-color: #16a34a; }
+  .ekleme-kart h2 { margin-top: 0; }
+  .ekleme-kart.elektro h2 { color: #92400e; }
+  .ekleme-kart.rehab h2 { color: #166534; }
+  .ekleme-kart.elektro button { background: #d97706; }
+  .ekleme-kart.elektro button:hover { background: #b45309; }
+  .ekleme-kart.rehab button { background: #16a34a; }
+  .ekleme-kart.rehab button:hover { background: #15803d; }
+  .ekleme-kart .row { grid-template-columns: 1fr 1fr; }
+
+  /* HASTA BÖLÜMLERİ */
+  .hasta-bolum { margin-bottom: 24px; }
+  .filtre-bar { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+
+  /* BİLDİRİM */
+  .toast-container { position: fixed; top: 70px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { background: #1e5f9e; color: #fff; padding: 12px 18px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.2); font-size: 13px; max-width: 380px; animation: slideIn .3s ease; pointer-events: auto; }
+  .toast.ok { background: #16a34a; }
+  .toast.err { background: #dc2626; }
+  .toast.info { background: #1e5f9e; }
+  .toast.fade-out { animation: slideOut .4s ease forwards; }
+  @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes slideOut { to { transform: translateX(400px); opacity: 0; } }
+
+  /* Modal */
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1000; align-items:center; justify-content:center; padding:16px; }
+  .modal-bg.open { display:flex; }
+  .modal { background:#fff; border-radius:10px; padding:20px; max-width:520px; width:100%; max-height:90vh; overflow-y:auto; }
+  .modal h3 { margin:0 0 12px; color:#1e5f9e; font-size:16px; }
+  .modal .row { grid-template-columns: 1fr 1fr; }
+
+  /* TAKVİM FİLTRE */
+  .takvim-filtre { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .takvim-filtre button { padding: 6px 14px; font-size: 13px; }
+
+  /* HAFTALIK TAKVİM */
+  .hafta-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hafta-nav button { padding: 6px 12px; }
+  .hafta-baslik { font-weight: 600; color: #1e5f9e; font-size: 15px; }
+  .hafta-grid { display: grid; grid-template-columns: 70px repeat(5, minmax(180px, 1fr)); gap: 2px; background: #cbd5e1; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; min-width: 950px; }
+  .hafta-grid > div { background: #fff; padding: 6px; font-size: 12px; min-height: 60px; }
+  .hafta-grid .hg-head { background: #1e5f9e; color: #fff; font-weight: 600; text-align: center; padding: 8px 4px; }
+  .hafta-grid .hg-saat { background: #f1f5f9; font-weight: 600; text-align: center; color: #475569; display: flex; align-items: center; justify-content: center; }
+  .hafta-grid .hg-tatil { background: #fee2e2; color: #991b1b; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; }
+  .hafta-grid .hg-hucre { display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+  .hg-personel-grup { background: #f8fafc; border-radius: 5px; padding: 3px 4px; }
+  .hg-personel-ad { font-size: 10px; font-weight: 700; color: #1e5f9e; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; display: flex; align-items: center; gap: 3px; }
+  .hg-personel-ad::before { content: '👤'; font-size: 9px; }
+  .hg-personel-ad.tekniker { color: #92400e; }
+  .hg-hasta { font-size: 11px; padding: 2px 5px; border-radius: 3px; margin-top: 2px; cursor: grab; user-select: none; line-height: 1.3; display: flex; align-items: center; gap: 3px; }
+  .hg-hasta.elektro { background: #fef3c7; border-left: 2px solid #d97706; }
+  .hg-hasta.rehab { background: #dcfce7; border-left: 2px solid #166534; }
+  .hg-hasta:active { cursor: grabbing; }
+  .hg-hasta.dragging { opacity: 0.4; }
+  .hg-drop { background: #f0f9ff !important; outline: 2px dashed #1e5f9e; outline-offset: -2px; }
+  .hg-kapasite { font-size: 9px; color: #64748b; font-weight: 600; text-align: right; margin-top: 2px; }
+
+  /* AYLIK TAKVİM */
+  .ay-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ay-nav button { padding: 6px 12px; }
+  .ay-baslik { font-weight: 700; color: #1e5f9e; font-size: 18px; }
+  .ay-ozet { margin-left: auto; font-size: 12px; color: #64748b; }
+  .ay-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: #cbd5e1; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+  .ay-gun-baslik { background: #1e5f9e; color: #fff; font-weight: 600; text-align: center; padding: 8px 4px; font-size: 12px; }
+  .ay-gun-baslik.hafta-sonu { background: #64748b; }
+  .ay-hucre { background: #fff; min-height: 130px; padding: 4px; font-size: 11px; cursor: pointer; position: relative; display: flex; flex-direction: column; gap: 2px; }
+  .ay-hucre:hover { background: #f8fafc; }
+  .ay-hucre.baska-ay { background: #f8fafc; color: #cbd5e1; }
+  .ay-hucre.hafta-sonu { background: #f1f5f9; }
+  .ay-hucre.tatil { background: #fee2e2; }
+  .ay-hucre.bugun { outline: 2px solid #1e5f9e; outline-offset: -2px; background: #eff6ff; }
+  .ay-gun-no { font-weight: 700; color: #334155; font-size: 13px; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; }
+  .ay-hucre.baska-ay .ay-gun-no { color: #cbd5e1; }
+  .ay-tatil-etiket { font-size: 9px; color: #991b1b; font-weight: 600; }
+  .ay-personel-grup { background: #f1f5f9; border-radius: 3px; padding: 2px 3px; margin-top: 1px; }
+  .ay-personel-ad { font-size: 9px; font-weight: 700; color: #1e5f9e; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ay-personel-ad.tekniker { color: #92400e; }
+  .ay-randevu-mini { font-size: 10px; line-height: 1.15; padding: 1px 3px; border-radius: 2px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ay-randevu-mini.elektro { background: #fef3c7; border-left: 2px solid #d97706; }
+  .ay-randevu-mini.rehab { background: #dcfce7; border-left: 2px solid #166534; }
+  .ay-daha-fazla { font-size: 10px; color: #64748b; font-weight: 600; text-align: center; }
+
+  /* SAAT DURUM */
+  .saat-durum { padding: 6px 10px; border-radius: 6px; font-size: 12px; margin-top: 6px; }
+  .saat-durum.bos { background: #dcfce7; color: #166534; }
+  .saat-durum.dolu { background: #fee2e2; color: #991b1b; }
+  .saat-durum.kismi { background: #fef3c7; color: #92400e; }
+
+  /* YAZDIRMA */
+  @media print {
+    body { background:#fff; }
+    header, .tabs, .card:not(#printArea), .filtre-bar,
+    button, .no-print, .toast-container { display:none !important; }
+    main { padding:0; max-width:none; }
+    #printArea { display:block !important; box-shadow:none; padding:0; }
+    #printArea h2 { font-size:18px; }
+    #printArea table { font-size:12px; }
+    #printArea th, #printArea td { border:1px solid #999; padding:5px; }
+    @page { size: A4; margin: 1.5cm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏥 Fizik Tedavi Randevu Sistemi</h1>
+  <div>
+    <button onclick="exportJSON()">💾 JSON Yedek Al</button>
+    <button onclick="document.getElementById('jsonInput').click()">📂 JSON Yükle</button>
+    <input type="file" id="jsonInput" accept=".json" style="display:none" onchange="importJSON(event)">
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="hasta">Hasta & Randevu</div>
+  <div class="tab" data-tab="takvim">Takvim</div>
+  <div class="tab" data-tab="personel">Personel</div>
+  <div class="tab" data-tab="tatil">Resmi Tatiller</div>
+  <div class="tab" data-tab="rapor">Raporlar</div>
+</div>
+
+<main>
+  <!-- HASTA & RANDEVU -->
+  <div class="panel active" id="panel-hasta">
+    <!-- İKİ AYRI EKLEME KARTI -->
+    <div class="ekleme-ikili">
+      <!-- ELEKTROTERAPİ -->
+      <div class="ekleme-kart elektro">
+        <h2>⚡ Elektroterapi Hastası Ekle</h2>
+        <p class="small-note">10 seans · Tekniker · 2 hasta/saat</p>
+        <label>Hasta Adı Soyadı</label>
+        <input id="hastaAdE" placeholder="Örn: Ayşe Yılmaz">
+        <label>Atanacak Tekniker</label>
+        <select id="hastaPersonelE" onchange="saatDurumGuncelle()"><option value="">-- Tekniker Seç --</option></select>
+        <div class="row">
+          <div>
+            <label>Seans Saati</label>
+            <select id="hastaSaatE" onchange="saatDurumGuncelle()"><option value="">-- Saat --</option></select>
+          </div>
+          <div>
+            <label>Başlangıç (Pzt/Salı/Çarş)</label>
+            <input type="date" id="hastaTarihE" onchange="saatDurumGuncelle()">
+          </div>
+        </div>
+        <div id="saatDurumE"></div>
+        <button onclick="hastaEkle('Elektroterapi')" style="margin-top:10px; width:100%">➕ Elektroterapi Hastası Ekle</button>
+      </div>
+
+      <!-- REHABİLİTASYON -->
+      <div class="ekleme-kart rehab">
+        <h2>🤸 Rehabilitasyon Hastası Ekle</h2>
+        <p class="small-note">15 seans · Fizyoterapist · 1 hasta/saat</p>
+        <label>Hasta Adı Soyadı</label>
+        <input id="hastaAdR" placeholder="Örn: Mehmet Kaya">
+        <label>Atanacak Fizyoterapist</label>
+        <select id="hastaPersonelR" onchange="saatDurumGuncelle()"><option value="">-- Fizyoterapist Seç --</option></select>
+        <div class="row">
+          <div>
+            <label>Seans Saati</label>
+            <select id="hastaSaatR" onchange="saatDurumGuncelle()"><option value="">-- Saat --</option></select>
+          </div>
+          <div>
+            <label>Başlangıç (Pzt/Salı/Çarş)</label>
+            <input type="date" id="hastaTarihR" onchange="saatDurumGuncelle()">
+          </div>
+        </div>
+        <div id="saatDurumR"></div>
+        <button onclick="hastaEkle('Rehabilitasyon')" style="margin-top:10px; width:100%">➕ Rehabilitasyon Hastası Ekle</button>
+      </div>
+    </div>
+
+    <!-- ELEKTROTERAPİ HASTA LİSTESİ -->
+    <div class="hasta-bolum">
+      <div class="bolum-baslik bolum-elektro">
+        ⚡ Elektroterapi Hastaları
+        <span class="sayac" id="sayacE">0 hasta</span>
+      </div>
+      <div class="card">
+        <div class="filtre-bar">
+          <input id="filtreAdE" placeholder="🔍 Elektroterapi hastası ara..." oninput="renderHastalar()">
+          <select id="filtrePersonelE" onchange="renderHastalar()">
+            <option value="">Tüm Teknikerler</option>
+          </select>
+          <select id="filtreDurumE" onchange="renderHastalar()">
+            <option value="">Tüm Durumlar</option>
+            <option value="aktif">Aktif (devam eden)</option>
+            <option value="tamamlandi">Tamamlanan</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="hastaTableE">
+            <thead><tr>
+              <th>Ad Soyad</th><th>Tekniker</th><th>Saat</th><th>Seans</th><th>Başlangıç</th><th>Not</th><th>İşlem</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- REHABİLİTASYON HASTA LİSTESİ -->
+    <div class="hasta-bolum">
+      <div class="bolum-baslik bolum-rehab">
+        🤸 Rehabilitasyon Hastaları
+        <span class="sayac" id="sayacR">0 hasta</span>
+      </div>
+      <div class="card">
+        <div class="filtre-bar">
+          <input id="filtreAdR" placeholder="🔍 Rehabilitasyon hastası ara..." oninput="renderHastalar()">
+          <select id="filtrePersonelR" onchange="renderHastalar()">
+            <option value="">Tüm Fizyoterapistler</option>
+          </select>
+          <select id="filtreDurumR" onchange="renderHastalar()">
+            <option value="">Tüm Durumlar</option>
+            <option value="aktif">Aktif (devam eden)</option>
+            <option value="tamamlandi">Tamamlanan</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="hastaTableR">
+            <thead><tr>
+              <th>Ad Soyad</th><th>Fizyoterapist</th><th>Saat</th><th>Seans</th><th>Başlangıç</th><th>Not</th><th>İşlem</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAKVİM -->
+  <div class="panel" id="panel-takvim">
+    <div class="card">
+      <h2>Takvim Görünümü</h2>
+
+      <div class="takvim-filtre">
+        <strong style="font-size:13px; color:#475569">Takvim türü:</strong>
+        <button id="filtreTumuBtn" class="secondary" onclick="takvimFiltreDegistir('tumu')">📋 Tümü</button>
+        <button id="filtreFtrBtn" class="secondary" onclick="takvimFiltreDegistir('fizyoterapist')">🤸 Rehabilitasyon (Fizyoterapist)</button>
+        <button id="filtreTekBtn" class="secondary" onclick="takvimFiltreDegistir('tekniker')">⚡ Elektroterapi (Tekniker)</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap">
+        <button id="btnHaftalik" onclick="gorunumDegistir('haftalik')">🗓️ Haftalık</button>
+        <button id="btnAylik" class="secondary" onclick="gorunumDegistir('aylik')">📆 Aylık</button>
+      </div>
+
+      <div id="haftalikGorunum">
+        <div class="hafta-nav">
+          <button class="secondary" onclick="haftaKaydir(-1)">◀ Önceki Hafta</button>
+          <span class="hafta-baslik" id="haftaBaslik"></span>
+          <button class="secondary" onclick="haftaKaydir(1)">Sonraki Hafta ▶</button>
+          <button class="secondary" onclick="buHafta()">Bu Hafta</button>
+        </div>
+        <p class="small-note">🖱️ Fizyoterapistlerde <strong>1 hasta/saat</strong>, teknikerlerde <strong>2 hasta/saat</strong>.</p>
+        <div style="overflow-x:auto">
+          <div class="hafta-grid" id="haftaGrid"></div>
+        </div>
+      </div>
+
+      <div id="aylikGorunum" style="display:none">
+        <div class="ay-nav">
+          <button class="secondary" onclick="ayKaydir(-1)">◀ Önceki Ay</button>
+          <span class="ay-baslik" id="ayBaslik"></span>
+          <button class="secondary" onclick="ayKaydir(1)">Sonraki Ay ▶</button>
+          <button class="secondary" onclick="buAy()">Bu Ay</button>
+          <span class="ay-ozet" id="ayOzet"></span>
+        </div>
+        <p class="small-note">Bir güne tıklayarak o günün haftalık görünümüne geçebilirsiniz.</p>
+        <div style="overflow-x:auto">
+          <div class="ay-grid" id="ayGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSONEL -->
+  <div class="panel" id="panel-personel">
+    <div class="card">
+      <h2>Personel Yönetimi</h2>
+      <div class="row">
+        <div><label>Ad Soyad</label><input id="pAd" placeholder="Örn: Dr. Ali Veli"></div>
+        <div><label>Unvan</label>
+          <select id="pUnvan">
+            <option value="Fizyoterapist">Fizyoterapist (Rehabilitasyon · 1 hasta/saat)</option>
+            <option value="Fizik Tedavi Teknikeri">Fizik Tedavi Teknikeri (Elektroterapi · 2 hasta/saat)</option>
+          </select>
+        </div>
+        <div><button onclick="personelEkle()">➕ Personel Ekle</button></div>
+      </div>
+      <h2 style="margin-top:20px">Mevcut Personel</h2>
+      <div class="personel-list" id="personelList"></div>
+    </div>
+  </div>
+
+  <!-- TATİL -->
+  <div class="panel" id="panel-tatil">
+    <div class="card">
+      <h2>Resmi Tatil / Kapalı Günler</h2>
+      <p class="small-note">Bu günlere randevu atanmaz. Hafta sonu (Cmt-Paz) zaten kapalıdır.</p>
+      <div class="row">
+        <div><label>Tarih</label><input type="date" id="tatilTarih"></div>
+        <div><label>Açıklama</label><input id="tatilAciklama" placeholder="Örn: 1 Mayıs İşçi Bayramı"></div>
+        <div><button onclick="tatilEkle()">➕ Tatil Ekle</button></div>
+      </div>
+      <table style="margin-top:12px">
+        <thead><tr><th>Tarih</th><th>Gün</th><th>Açıklama</th><th>İşlem</th></tr></thead>
+        <tbody id="tatilTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RAPOR -->
+  <div class="panel" id="panel-rapor">
+    <div class="card no-print">
+      <h2>Hasta Randevu Planı</h2>
+      <div class="row">
+        <div><label>Hasta Seç</label><select id="raporHasta" onchange="hastaPlaniGoster()"></select></div>
+        <div><button onclick="hastaPlaniCSV()">📥 CSV İndir</button></div>
+        <div><button class="secondary" onclick="tumRandevularCSV()">📥 Tüm Randevular CSV</button></div>
+        <div><button class="secondary" onclick="yazdir()">🖨️ Yazdır / PDF</button></div>
+      </div>
+    </div>
+    <div class="card" id="printArea">
+      <div id="raporTable"></div>
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL: RANDEVU TAŞIMA -->
+<div class="modal-bg" id="tasimaModal">
+  <div class="modal">
+    <h3>🔄 Randevu Taşı / Değiştir</h3>
+    <div id="tasimaBilgi" class="small-note"></div>
+    <div class="row" style="margin-top:12px">
+      <div><label>Yeni Tarih</label><input type="date" id="tasimaTarih"></div>
+      <div><label>Yeni Saat</label><select id="tasimaSaat"></select></div>
+    </div>
+    <div style="margin-top:8px">
+      <label>Personel</label>
+      <select id="tasimaPersonel"></select>
+    </div>
+    <div id="tasimaMsg"></div>
+    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
+      <button onclick="tasimaOnayla()">✅ Taşı</button>
+      <button class="danger" onclick="tasimaIptalEt()">🗑️ Randevuyu İptal Et</button>
+      <button class="secondary" onclick="modalKapat()">Vazgeç</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: HASTA NOTU -->
+<div class="modal-bg" id="notModal">
+  <div class="modal">
+    <h3>📝 Hasta Notu</h3>
+    <div id="notHastaAd" class="small-note" style="margin-bottom:8px"></div>
+    <textarea id="notTextarea" placeholder="Hastaya dair notlar..."></textarea>
+    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
+      <button onclick="notKaydet()">✅ Kaydet</button>
+      <button class="secondary" onclick="notModalKapat()">Vazgeç</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: HASTA PERSONEL DEĞİŞTİR -->
+<div class="modal-bg" id="personelDegistirModal">
+  <div class="modal">
+    <h3>👤 Hasta Personelini Değiştir</h3>
+    <div id="pdBilgi" class="small-note" style="margin-bottom:8px"></div>
+    <label>Yeni Personel</label>
+    <select id="pdYeniPersonel"></select>
+    <p class="small-note" style="margin-top:6px">Tüm seanslar aynı saat diliminde yeni personele aktarılır.</p>
+    <div id="pdMsg"></div>
+    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
+      <button onclick="personelDegistirOnayla()">✅ Değiştir</button>
+      <button class="secondary" onclick="pdModalKapat()">Vazgeç</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ SABİTLER ============
+const SEANS_SAYILARI = { "Elektroterapi": 10, "Rehabilitasyon": 15 };
+const SAATLER = ["08:15","09:00","09:45","10:30","11:15","13:30","14:15","15:00","15:30"];
+const KAPASITE_PERSONEL = {
+  "Fizyoterapist": 1,
+  "Fizik Tedavi Teknikeri": 2
+};
+const TEDAVI_PERSONEL = {
+  "Elektroterapi": "Fizik Tedavi Teknikeri",
+  "Rehabilitasyon": "Fizyoterapist"
+};
+const TEDAVI_KISALTMA = { "Elektroterapi": "E", "Rehabilitasyon": "R" };
+const GUN_ADLARI = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+const HAFTA_GUNLERI = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma"];
+const AY_ADLARI = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran",
+                   "Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const AY_GUN_BASLIK = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+
+// ============ VERİ ============
+let db = { personeller: [], hastalar: [], tatiller: [], randevular: [] };
+let aktifTasima = null;
+let aktifNotHastaId = null;
+let aktifPdHastaId = null;
+let takvimGorunum = "haftalik";
+let takvimFiltre = "tumu";
+let haftaOffset = 0;
+let ayOffset = 0;
+
+function kaydet() { localStorage.setItem("fiziktedavi_db", JSON.stringify(db)); }
+function yukle() {
+  const s = localStorage.getItem("fiziktedavi_db");
+  if (s) { try { db = JSON.parse(s); } catch(e){} }
+  db.personeller ||= []; db.hastalar ||= []; db.tatiller ||= []; db.randevular ||= [];
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+// ============ BİLDİRİM ============
+function bildir(mesaj, tip="info", sure=4000) {
+  const container = document.getElementById("toastContainer");
+  const toast = document.createElement("div");
+  toast.className = `toast ${tip}`;
+  toast.innerHTML = mesaj;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add("fade-out");
+    setTimeout(() => toast.remove(), 400);
+  }, sure);
+}
+
+// ============ TARİH ============
+function tarihISO(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), g=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${g}`;
+}
+function isoToDate(iso){ const [y,m,g]=iso.split("-").map(Number); return new Date(y,m-1,g); }
+function gunAdi(iso){ return GUN_ADLARI[isoToDate(iso).getDay()]; }
+function tarihFormat(iso){ const [y,m,g]=iso.split("-"); return `${g}.${m}.${y}`; }
+function calismaGunuMu(iso) { const g = isoToDate(iso).getDay(); return g >= 1 && g <= 5; }
+function tatilMi(iso) { return db.tatiller.some(t => t.tarih === iso); }
+function gecerliBaslangic(iso) { const g = isoToDate(iso).getDay(); return g === 1 || g === 2 || g === 3; }
+
+function seansGunleriUret(baslangicISO, seansSayisi) {
+  const gunler = [];
+  let d = isoToDate(baslangicISO); let g = 0;
+  while (gunler.length < seansSayisi && g < 500) {
+    const iso = tarihISO(d);
+    if (calismaGunuMu(iso) && !tatilMi(iso)) gunler.push(iso);
+    d.setDate(d.getDate() + 1); g++;
+  }
+  return gunler;
+}
+
+function haftaBaslangici(d) {
+  const x = new Date(d);
+  const gun = x.getDay();
+  const fark = (gun === 0 ? -6 : 1 - gun);
+  x.setDate(x.getDate() + fark);
+  return x;
+}
+
+// ============ KAPASİTE ============
+function personelKapasite(personelId) {
+  const p = db.personeller.find(x => x.id === personelId);
+  if (!p) return 1;
+  return KAPASITE_PERSONEL[p.unvan] || 1;
+}
+function personelSlotDoluluk(personelId, iso, saat, haricRandevuId=null) {
+  return db.randevular.filter(r =>
+    r.tarih === iso && r.saat === saat && r.personelId === personelId &&
+    r.id !== haricRandevuId
+  ).length;
+}
+function personelSlotUygunMu(personelId, iso, saat, haricRandevuId=null) {
+  return personelSlotDoluluk(personelId, iso, saat, haricRandevuId) < personelKapasite(personelId);
+}
+
+// ============ HASTA EKLE (tedavi türü parametre) ============
+function hastaEkle(tur) {
+  const k = TEDAVI_KISALTMA[tur]; // "E" veya "R"
+  const ad = document.getElementById(`hastaAd${k}`).value.trim();
+  const personelId = document.getElementById(`hastaPersonel${k}`).value;
+  const saat = document.getElementById(`hastaSaat${k}`).value;
+  const tarih = document.getElementById(`hastaTarih${k}`).value;
+
+  if (!ad || !tarih || !personelId || !saat) {
+    bildir("❌ Ad, personel, saat ve tarih zorunlu.", "err"); return;
+  }
+  if (!gecerliBaslangic(tarih)) {
+    bildir(`❌ Başlangıç sadece Pazartesi, Salı veya Çarşamba olabilir. Seçilen: ${gunAdi(tarih)}`, "err"); return;
+  }
+  if (tatilMi(tarih)) {
+    bildir(`❌ Seçilen tarih resmi tatil.`, "err"); return;
+  }
+
+  const personel = db.personeller.find(p => p.id === personelId);
+  if (!personel) { bildir("❌ Personel bulunamadı.", "err"); return; }
+
+  const gerekliUnvan = TEDAVI_PERSONEL[tur];
+  if (personel.unvan !== gerekliUnvan) {
+    bildir(`❌ ${tur} için ${gerekliUnvan} seçmelisiniz.`, "err"); return;
+  }
+
+  const kap = personelKapasite(personelId);
+  if (!personelSlotUygunMu(personelId, tarih, saat)) {
+    bildir(`❌ ${personel.ad} ${tarihFormat(tarih)} ${saat}'de dolu (kapasite ${kap}).`, "err"); return;
+  }
+
+  const hasta = { id: uid(), ad, tur, baslangic: tarih, seansSayisi: SEANS_SAYILARI[tur], not: "", personelId, saat };
+  const gunler = seansGunleriUret(tarih, hasta.seansSayisi);
+
+  let atanan = 0, atanamayan = [];
+  for (const gun of gunler) {
+    if (personelSlotUygunMu(personelId, gun, saat)) {
+      db.randevular.push({ id: uid(), hastaId: hasta.id, tarih: gun, saat, personelId });
+      atanan++;
+    } else {
+      atanamayan.push(gun);
+    }
+  }
+
+  db.hastalar.push(hasta);
+  kaydet();
+  renderHastalar(); renderRaporHastaSelect(); personelFiltreDoldur();
+  if (takvimGorunum === "aylik") ayGoster(); else haftaGoster();
+
+  if (atanamayan.length === 0) {
+    bildir(`✅ <strong>${ad}</strong> (${tur}) eklendi → ${personel.ad} · ${saat}<br>${atanan}/${hasta.seansSayisi} seans atandı.`, "ok", 4500);
+  } else {
+    bildir(`⚠️ <strong>${ad}</strong> eklendi ama ${atanamayan.length} gün atanamadı. ${atanan}/${hasta.seansSayisi} seans atandı.`, "info", 6000);
+  }
+
+  document.getElementById(`hastaAd${k}`).value = "";
+  saatDurumGuncelle();
+}
+
+function hastaSil(id) {
+  if (!confirm("Hasta ve tüm randevuları silinsin mi?")) return;
+  const h = db.hastalar.find(x => x.id === id);
+  db.hastalar = db.hastalar.filter(h => h.id !== id);
+  db.randevular = db.randevular.filter(r => r.hastaId !== id);
+  kaydet(); renderHastalar(); renderRaporHastaSelect(); personelFiltreDoldur();
+  if (takvimGorunum === "aylik") ayGoster(); else haftaGoster();
+  if (h) bildir(`🗑️ ${h.ad} silindi.`, "info", 3000);
+}
+
+// ============ HASTA LİSTESİ (İKİ AYRI TABLO) ============
+function renderHastalar() {
+  // Elektroterapi tablosu
+  renderHastaTablo("Elektroterapi");
+  // Rehabilitasyon tablosu
+  renderHastaTablo("Rehabilitasyon");
+
+  // Sayaçlar
+  const eSay = db.hastalar.filter(h => h.tur === "Elektroterapi").length;
+  const rSay = db.hastalar.filter(h => h.tur === "Rehabilitasyon").length;
+  document.getElementById("sayacE").textContent = `${eSay} hasta`;
+  document.getElementById("sayacR").textContent = `${rSay} hasta`;
+}
+
+function renderHastaTablo(tur) {
+  const k = TEDAVI_KISALTMA[tur];
+  const qAd = (document.getElementById(`filtreAd${k}`)?.value || "").toLowerCase().trim();
+  const qPer = document.getElementById(`filtrePersonel${k}`)?.value || "";
+  const qDurum = document.getElementById(`filtreDurum${k}`)?.value || "";
+
+  const tbody = document.querySelector(`#hastaTable${k} tbody`);
+  tbody.innerHTML = "";
+
+  db.hastalar
+    .filter(h => h.tur === tur)
+    .filter(h => {
+      if (qAd && !h.ad.toLowerCase().includes(qAd)) return false;
+      if (qPer && h.personelId !== qPer) return false;
+      if (qDurum) {
+        const bugun = tarihISO(new Date());
+        const randevular = db.randevular.filter(r => r.hastaId === h.id);
+        const gelecekVar = randevular.some(r => r.tarih >= bugun);
+        if (qDurum === "aktif" && !gelecekVar) return false;
+        if (qDurum === "tamamlandi" && gelecekVar) return false;
+      }
+      return true;
+    })
+    .forEach(h => {
+      const personel = db.personeller.find(p => p.id === h.personelId);
+      const randevuSayisi = db.randevular.filter(r => r.hastaId === h.id).length;
+      const notKisa = h.not ? h.not.replace(/\n/g,' ').slice(0,40) + (h.not.length>40?'…':'') : '—';
+      const personelEtiket = tur === "Elektroterapi" ? "Tekniker" : "Fizyoterapist";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${h.ad}</td>
+        <td>${personel ? personel.ad : '—'}</td>
+        <td><strong>${h.saat || '—'}</strong></td>
+        <td>${randevuSayisi}/${h.seansSayisi}</td>
+        <td>${tarihFormat(h.baslangic)} (${gunAdi(h.baslangic)})</td>
+        <td title="${h.not ? h.not.replace(/"/g,'&quot;') : ''}" style="max-width:200px">${notKisa}</td>
+        <td style="white-space:nowrap">
+          <button class="small" onclick="hastaPlanAc('${h.id}')">Plan</button>
+          <button class="small secondary" onclick="personelDegistirAc('${h.id}')">👤 ${personelEtiket}</button>
+          <button class="small secondary" onclick="notAc('${h.id}')">📝 Not</button>
+          <button class="small danger" onclick="hastaSil('${h.id}')">Sil</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+}
+
+function hastaPlanAc(id) {
+  document.querySelector('.tab[data-tab="rapor"]').click();
+  document.getElementById("raporHasta").value = id;
+  hastaPlaniGoster();
+}
+
+// ============ DROPDOWN GÜNCELLEMELERİ ============
+function personelDropdownGuncelle() {
+  // Elektroterapi → Tekniker
+  const selE = document.getElementById("hastaPersonelE");
+  selE.innerHTML = '<option value="">-- Tekniker Seç --</option>';
+  db.personeller.filter(p => p.unvan === "Fizik Tedavi Teknikeri").forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id; opt.textContent = `${p.ad} (${p.unvan})`;
+    selE.appendChild(opt);
+  });
+  if (selE.options.length === 1) {
+    const opt = document.createElement("option");
+    opt.value = ""; opt.textContent = "⚠️ Tanımlı Tekniker yok";
+    selE.appendChild(opt);
+  }
+
+  // Rehabilitasyon → Fizyoterapist
+  const selR = document.getElementById("hastaPersonelR");
+  selR.innerHTML = '<option value="">-- Fizyoterapist Seç --</option>';
+  db.personeller.filter(p => p.unvan === "Fizyoterapist").forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id; opt.textContent = `${p.ad} (${p.unvan})`;
+    selR.appendChild(opt);
+  });
+  if (selR.options.length === 1) {
+    const opt = document.createElement("option");
+    opt.value = ""; opt.textContent = "⚠️ Tanımlı Fizyoterapist yok";
+    selR.appendChild(opt);
+  }
+
+  saatDropdownGuncelle();
+}
+
+function saatDropdownGuncelle() {
+  // Her iki dropdown'u doldur
+  ["E","R"].forEach(k => {
+    const sel = document.getElementById(`hastaSaat${k}`);
+    if (!sel) return;
+    const onceki = sel.value;
+    sel.innerHTML = '<option value="">-- Saat --</option>';
+    SAATLER.forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s; opt.textContent = s;
+      sel.appendChild(opt);
+    });
+    if (onceki && SAATLER.includes(onceki)) sel.value = onceki;
+  });
+  saatDurumGuncelle();
+}
+
+function saatDurumGuncelle() {
+  // Her iki form için ayrı ayrı güncelle
+  ["E","R"].forEach(k => {
+    const personelId = document.getElementById(`hastaPersonel${k}`).value;
+    const saat = document.getElementById(`hastaSaat${k}`).value;
+    const tarih = document.getElementById(`hastaTarih${k}`).value;
+    const durum = document.getElementById(`saatDurum${k}`);
+
+    if (!personelId || !saat || !tarih) { durum.innerHTML = ""; return; }
+    const p = db.personeller.find(x => x.id === personelId);
+    if (!p) { durum.innerHTML = ""; return; }
+
+    if (tatilMi(tarih)) {
+      durum.innerHTML = `<div class="saat-durum dolu">🚫 ${tarihFormat(tarih)} resmi tatil.</div>`; return;
+    }
+    if (!gecerliBaslangic(tarih)) {
+      durum.innerHTML = `<div class="saat-durum dolu">⚠️ ${tarihFormat(tarih)} ${gunAdi(tarih)} — başlangıç Pzt/Salı/Çarş olmalı.</div>`; return;
+    }
+    const kap = personelKapasite(personelId);
+    const doluluk = personelSlotDoluluk(personelId, tarih, saat);
+    if (doluluk < kap) {
+      durum.innerHTML = `<div class="saat-durum bos">✅ ${p.ad} — ${saat} · <strong>${doluluk}/${kap}</strong> dolu · Yer var</div>`;
+    } else {
+      durum.innerHTML = `<div class="saat-durum dolu">❌ ${p.ad} — ${saat} · <strong>${doluluk}/${kap}</strong> DOLU</div>`;
+    }
+  });
+}
+
+function personelFiltreDoldur() {
+  // Elektroterapi filtresi (teknikerler)
+  const selE = document.getElementById("filtrePersonelE");
+  const oncekiE = selE.value;
+  selE.innerHTML = '<option value="">Tüm Teknikerler</option>';
+  db.personeller.filter(p => p.unvan === "Fizik Tedavi Teknikeri").forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id; opt.textContent = p.ad;
+    selE.appendChild(opt);
+  });
+  if (oncekiE) selE.value = oncekiE;
+
+  // Rehabilitasyon filtresi (fizyoterapistler)
+  const selR = document.getElementById("filtrePersonelR");
+  const oncekiR = selR.value;
+  selR.innerHTML = '<option value="">Tüm Fizyoterapistler</option>';
+  db.personeller.filter(p => p.unvan === "Fizyoterapist").forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id; opt.textContent = p.ad;
+    selR.appendChild(opt);
+  });
+  if (oncekiR) selR.value = oncekiR;
+}
+
+// ============ PERSONEL DEĞİŞTİR ============
+function personelDegistirAc(id) {
+  const h = db.hastalar.find(x => x.id === id);
+  if (!h) return;
+  aktifPdHastaId = id;
+  const eskiP = db.personeller.find(p => p.id === h.personelId);
+  const etiket = h.tur === "Elektroterapi" ? "Tekniker" : "Fizyoterapist";
+  document.getElementById("pdBilgi").innerHTML =
+    `<strong>Hasta:</strong> ${h.ad} (${h.tur})<br>
+     <strong>Mevcut ${etiket}:</strong> ${eskiP?.ad || "—"} — <strong>Saat:</strong> ${h.saat || "—"}`;
+
+  const gerekliUnvan = TEDAVI_PERSONEL[h.tur];
+  const sel = document.getElementById("pdYeniPersonel");
+  sel.innerHTML = `<option value="">-- Yeni ${etiket} Seç --</option>`;
+  db.personeller.filter(p => p.unvan === gerekliUnvan && p.id !== h.personelId).forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id; opt.textContent = `${p.ad} (${p.unvan})`;
+    sel.appendChild(opt);
+  });
+  document.getElementById("pdMsg").innerHTML = "";
+  document.getElementById("personelDegistirModal").classList.add("open");
+}
+
+function personelDegistirOnayla() {
+  const h = db.hastalar.find(x => x.id === aktifPdHastaId);
+  if (!h) return;
+  const yeniId = document.getElementById("pdYeniPersonel").value;
+  const msg = document.getElementById("pdMsg");
+  msg.innerHTML = "";
+  if (!yeniId) { msg.innerHTML = '<div class="msg err">Personel seçin.</div>'; return; }
+
+  const yeniP = db.personeller.find(p => p.id === yeniId);
+  const hastaRandevular = db.randevular.filter(r => r.hastaId === h.id);
+
+  const cakisanlar = [];
+  for (const r of hastaRandevular) {
+    if (!personelSlotUygunMu(yeniId, r.tarih, r.saat, r.id)) {
+      cakisanlar.push(`${tarihFormat(r.tarih)} ${r.saat}`);
+    }
+  }
+  if (cakisanlar.length) {
+    const kap = personelKapasite(yeniId);
+    msg.innerHTML = `<div class="msg err">${yeniP.ad} şu saatlerde dolu (${kap}/${kap}):<br>${cakisanlar.join(", ")}</div>`;
+    return;
+  }
+
+  hastaRandevular.forEach(r => { r.personelId = yeniId; });
+  h.personelId = yeniId;
+  kaydet();
+  pdModalKapat();
+  renderHastalar(); hastaPlaniGoster(); renderRaporHastaSelect();
+  if (takvimGorunum === "aylik") ayGoster(); else haftaGoster();
+  bildir(`✅ ${h.ad} → ${yeniP.ad} olarak değiştirildi.`, "ok", 4000);
+}
+
+function pdModalKapat() {
+  document.getElementById("personelDegistirModal").classList.remove("open");
+  aktifPdHastaId = null;
+}
+
+// ============ HASTA NOTU ============
+function notAc(id) {
+  const h = db.hastalar.find(x => x.id === id);
+  if (!h) return;
+  aktifNotHastaId = id;
+  document.getElementById("notHastaAd").textContent = h.ad + " — " + h.tur;
+  document.getElementById("notTextarea").value = h.not || "";
+  document.getElementById("notModal").classList.add("open");
+  document.getElementById("notTextarea").focus();
+}
+function notKaydet() {
+  const h = db.hastalar.find(x => x.id === aktifNotHastaId);
+  if (!h) return;
+  h.not = document.getElementById("notTextarea").value;
+  kaydet();
+  notModalKapat();
+  renderHastalar();
+  hastaPlaniGoster();
+  bildir(`📝 ${h.ad} notu kaydedildi.`, "ok", 3000);
+}
+function notModalKapat() {
+  document.getElementById("notModal").classList.remove("open");
+  aktifNotHastaId = null;
+}
+
+// ============ PERSONEL ============
+function personelEkle() {
+  const ad = document.getElementById("pAd").value.trim();
+  const unvan = document.getElementById("pUnvan").value;
+  if (!ad) return;
+  db.personeller.push({ id: uid(), ad, unvan });
+  kaydet(); document.getElementById("pAd").value = "";
+  renderPersonel();
+  personelDropdownGuncelle();
+  personelFiltreDoldur();
+  bildir(`✅ ${ad} (${unvan}) eklendi.`, "ok", 3000);
+}
+function personelSil(id) {
+  if (!confirm("Personel silinsin mi?")) return;
+  db.personeller = db.personeller.filter(p => p.id !== id);
+  kaydet(); renderPersonel();
+  personelDropdownGuncelle();
+  personelFiltreDoldur();
+  renderHastalar();
+}
+function renderPersonel() {
+  const div = document.getElementById("personelList");
+  div.innerHTML = "";
+  db.personeller.forEach(p => {
+    const kap = KAPASITE_PERSONEL[p.unvan] || 1;
+    const chip = document.createElement("div");
+    chip.className = "personel-chip";
+    chip.innerHTML = `${p.ad} <small>(${p.unvan} · ${kap} hasta/saat)</small>
+      <button onclick="personelSil('${p.id}')">×</button>`;
+    div.appendChild(chip);
+  });
+}
+
+// ============ TATİL ============
+function tatilEkle() {
+  const tarih = document.getElementById("tatilTarih").value;
+  const aciklama = document.getElementById("tatilAciklama").value.trim() || "Resmi Tatil";
+  if (!tarih) return;
+  if (db.tatiller.some(t => t.tarih === tarih)) {
+    bildir("❌ Bu tarih zaten tatil.", "err"); return;
+  }
+  db.tatiller.push({ id: uid(), tarih, aciklama });
+  kaydet(); document.getElementById("tatilTarih").value = ""; document.getElementById("tatilAciklama").value = "";
+  renderTatiller();
+  saatDurumGuncelle();
+  if (takvimGorunum === "aylik") ayGoster(); else haftaGoster();
+  bildir(`🚫 ${tarihFormat(tarih)} tatil olarak eklendi.`, "ok", 3000);
+}
+function tatilSil(id) {
+  db.tatiller = db.tatiller.filter(t => t.id !== id);
+  kaydet(); renderTatiller();
+  saatDurumGuncelle();
+  if (takvimGorunum === "aylik") ayGoster(); else haftaGoster();
+}
+function renderTatiller() {
+  const tbody = document.getElementById("tatilTable");
+  tbody.innerHTML = "";
+  db.tatiller.sort((a,b)=>a.tarih.localeCompare(b.tarih)).forEach(t => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${tarihFormat(t.tarih)}</td><td>${gunAdi(t.tarih)}</td>
+      <td>${t.aciklama}</td>
+      <td><button class="small danger" onclick="tatilSil('${t.id}')">Sil</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ============ TAKVİM FİLTRE ============
+function takvimFiltreDegistir(f) {
+  takvimFiltre = f;
+  document.getElementById("filtreTumuBtn").className = f === "tumu" ? "" : "secondary";
+  document.getElementById("filtreFtrBtn").className = f === "fizyoterapist" ? "" : "secondary";
+  document.getElementById("filtreTekBtn").className = f === "tekniker" ? "" : "secondary";
+  if (takvimGorunum === "aylik") ayGoster(); else haftaGoster();
+}
+
+function gorunumDegistir(g) {
+  takvimGorunum = g;
+  document.getElementById("haftalikGorunum").style.display = g === "haftalik" ? "" : "none";
+  document.getElementById("aylikGorunum").style.display = g === "aylik" ? "" : "none";
+  document.getElementById("btnHaftalik").className = g === "haftalik" ? "" : "secondary";
+  document.getElementById("btnAylik").className = g === "aylik" ? "" : "secondary";
+  if (g === "haftalik") haftaGoster(); else ayGoster();
+}
+
+function filtreliPersonelIdleri() {
+  if (takvimFiltre === "tumu") return null;
+  const unvan = takvimFiltre === "fizyoterapist" ? "Fizyoterapist" : "Fizik Tedavi Teknikeri";
+  return db.personeller.filter(p => p.unvan === unvan).map(p => p.id);
+}
+function randevuFiltredeMi(r, personelIdleri) {
+  if (personelIdleri === null) return true;
+  return personelIdleri.includes(r.personelId);
+}
+
+// ============ HAFTALIK TAKVİM ============
+function haftaKaydir(delta) { haftaOffset += delta; haftaGoster(); }
+function buHafta() { haftaOffset = 0; haftaGoster(); }
+
+function haftaGoster() {
+  const bugun = new Date();
+  const baz = haftaBaslangici(bugun);
+  baz.setDate(baz.getDate() + haftaOffset * 7);
+
+  const gunler = [];
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(baz); d.setDate(d.getDate() + i);
+    gunler.push(tarihISO(d));
+  }
+
+  let baslikEk = "";
+  if (takvimFiltre === "fizyoterapist") baslikEk = " · 🤸 Rehabilitasyon (Fizyoterapist)";
+  else if (takvimFiltre === "tekniker") baslikEk = " · ⚡ Elektroterapi (Tekniker)";
+
+  document.getElementById("haftaBaslik").textContent =
+    `${tarihFormat(gunler[0])} – ${tarihFormat(gunler[4])}${baslikEk}`;
+
+  const grid = document.getElementById("haftaGrid");
+  const personelIdleri = filtreliPersonelIdleri();
+  let html = "";
+  html += `<div class="hg-head">Saat</div>`;
+  gunler.forEach((iso, i) => {
+    const tat = tatilMi(iso);
+    const bugunMu = iso === tarihISO(bugun);
+    const stil = bugunMu ? "background:#0f4c81;" : "";
+    html += `<div class="hg-head" style="${stil}">
+      ${HAFTA_GUNLERI[i]}<br><small>${tarihFormat(iso)}</small>
+      ${tat ? '<br><small>🚫 TATİL</small>' : ''}
+    </div>`;
+  });
+
+  SAATLER.forEach(saat => {
+    html += `<div class="hg-saat">${saat}</div>`;
+    gunler.forEach(iso => {
+      const tat = tatilMi(iso);
+      if (tat) { html += `<div class="hg-tatil">Kapalı</div>`; return; }
+
+      const gunSaatRandevular = db.randevular.filter(r =>
+        r.tarih === iso && r.saat === saat && randevuFiltredeMi(r, personelIdleri));
+      const personelBazli = {};
+      gunSaatRandevular.forEach(r => {
+        if (!personelBazli[r.personelId]) personelBazli[r.personelId] = [];
+        personelBazli[r.personelId].push(r);
+      });
+
+      const aktifPersoneller = Object.keys(personelBazli);
+      let icerik = "";
+      if (aktifPersoneller.length === 0) {
+        icerik = `<div class="hg-kapasite" style="text-align:left; color:#cbd5e1">— boş —</div>`;
+      } else {
+        aktifPersoneller.forEach(pid => {
+          const p = db.personeller.find(x => x.id === pid);
+          const hastaListesi = personelBazli[pid];
+          const cls2 = p?.unvan === "Fizik Tedavi Teknikeri" ? "tekniker" : "";
+          icerik += `<div class="hg-personel-grup">`;
+          icerik += `<div class="hg-personel-ad ${cls2}" title="${p?.ad || '?'} (${p?.unvan || ''})">${p?.ad || '?'}</div>`;
+          hastaListesi.forEach(r => {
+            const h = db.hastalar.find(x => x.id === r.hastaId);
+            const cls = h?.tur === "Rehabilitasyon" ? "rehab" : "elektro";
+            icerik += `<div class="hg-hasta ${cls}"
+                            draggable="true"
+                            data-rid="${r.id}"
+                            ondragstart="dragBasla(event)"
+                            ondragend="dragBitir(event)"
+                            title="Sürükle → taşı">
+                            ${h?.ad || "?"}
+                       </div>`;
+          });
+          icerik += `</div>`;
+        });
+      }
+
+      html += `<div class="hg-hucre" data-tarih="${iso}" data-saat="${saat}"
+                    ondragover="dragUzerinde(event)"
+                    ondragleave="dragAyril(event)"
+                    ondrop="dragBirak(event)">${icerik}</div>`;
+    });
+  });
+
+  grid.innerHTML = html;
+}
+
+let suruklenenRandevuId = null;
+function dragBasla(e) {
+  const kart = e.target.closest(".hg-hasta");
+  if (!kart) return;
+  suruklenenRandevuId = kart.dataset.rid;
+  kart.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", suruklenenRandevuId);
+  e.stopPropagation();
+}
+function dragBitir() {
+  document.querySelectorAll(".hg-hasta.dragging").forEach(x=>x.classList.remove("dragging"));
+  document.querySelectorAll(".hg-drop").forEach(x=>x.classList.remove("hg-drop"));
+}
+function dragUzerinde(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  const hucre = e.currentTarget;
+  if (!hucre.classList.contains("hg-drop")) hucre.classList.add("hg-drop");
+}
+function dragAyril(e) { e.currentTarget.classList.remove("hg-drop"); }
+function dragBirak(e) {
+  e.preventDefault(); e.stopPropagation();
+  const hucre = e.currentTarget;
+  hucre.classList.remove("hg-drop");
+  const yeniTarih = hucre.dataset.tarih;
+  const yeniSaat = hucre.dataset.saat;
+  const rid = suruklenenRandevuId || e.dataTransfer.getData("text/plain");
+  if (!rid) return;
+
+  const r = db.randevular.find(x => x.id === rid);
+  if (!r) return;
+  const h = db.hastalar.find(x => x.id === r.hastaId);
+  if (!h) return;
+
+  if (!calismaGunuMu(yeniTarih)) { bildir("❌ Hafta sonuna taşınamaz.", "err"); return; }
+  if (tatilMi(yeniTarih)) { bildir("❌ Resmi tatile taşınamaz.", "err"); return; }
+
+  if (!personelSlotUygunMu(r.personelId, yeniTarih, yeniSaat, r.id)) {
+    const p = db.personeller.find(x => x.id === r.personelId);
+    const kap = personelKapasite(r.personelId);
+    bildir(`❌ ${p?.ad} bu saatte dolu (${kap}/${kap}).`, "err"); return;
+  }
+
+  if (r.tarih === yeniTarih && r.saat === yeniSaat) return;
+  r.tarih = yeniTarih; r.saat = yeniSaat;
+  kaydet();
+  haftaGoster(); ayGoster(); renderHastalar(); hastaPlaniGoster();
+  bildir(`✅ ${h.ad} → ${tarihFormat(yeniTarih)} ${yeniSaat}'e taşındı.`, "ok", 3000);
+}
+
+// ============ AYLIK TAKVİM ============
+function ayKaydir(delta) { ayOffset += delta; ayGoster(); }
+function buAy() { ayOffset = 0; ayGoster(); }
+
+function ayGoster() {
+  const bugun = new Date();
+  const bugunISO = tarihISO(bugun);
+  const baz = new Date(bugun.getFullYear(), bugun.getMonth() + ayOffset, 1);
+  const personelIdleri = filtreliPersonelIdleri();
+
+  const ay = baz.getMonth();
+  const yil = baz.getFullYear();
+  let baslikEk = "";
+  if (takvimFiltre === "fizyoterapist") baslikEk = " · 🤸 Rehabilitasyon";
+  else if (takvimFiltre === "tekniker") baslikEk = " · ⚡ Elektroterapi";
+  document.getElementById("ayBaslik").textContent = `${AY_ADLARI[ay]} ${yil}${baslikEk}`;
+
+  const ayBasiISO = tarihISO(new Date(yil, ay, 1));
+  const aySonuISO = tarihISO(new Date(yil, ay + 1, 0));
+  const aydakiRandevular = db.randevular.filter(r =>
+    r.tarih >= ayBasiISO && r.tarih <= aySonuISO && randevuFiltredeMi(r, personelIdleri));
+  const aydakiTatiller = db.tatiller.filter(t => t.tarih >= ayBasiISO && t.tarih <= aySonuISO);
+  const aydakiHastalar = new Set(aydakiRandevular.map(r => r.hastaId)).size;
+  document.getElementById("ayOzet").textContent =
+    `📊 ${aydakiRandevular.length} randevu · ${aydakiHastalar} hasta · ${aydakiTatiller.length} tatil`;
+
+  const ilkGun = new Date(yil, ay, 1);
+  let ilkGunIndex = ilkGun.getDay();
+  ilkGunIndex = (ilkGunIndex === 0 ? 6 : ilkGunIndex - 1);
+
+  const ayGunSayisi = new Date(yil, ay + 1, 0).getDate();
+  const oncekiAySonGun = new Date(yil, ay, 0).getDate();
+
+  const grid = document.getElementById("ayGrid");
+  let html = "";
+
+  AY_GUN_BASLIK.forEach((g, i) => {
+    html += `<div class="ay-gun-baslik ${i>=5?'hafta-sonu':''}">${g}</div>`;
+  });
+
+  const toplamHucre = Math.ceil((ilkGunIndex + ayGunSayisi) / 7) * 7;
+
+  for (let i = 0; i < toplamHucre; i++) {
+    let g, ayTemp, yilTemp, baskaAy = false;
+    if (i < ilkGunIndex) {
+      g = oncekiAySonGun - ilkGunIndex + i + 1;
+      ayTemp = ay - 1; yilTemp = yil;
+      if (ayTemp < 0) { ayTemp = 11; yilTemp--; }
+      baskaAy = true;
+    } else if (i >= ilkGunIndex + ayGunSayisi) {
+      g = i - ilkGunIndex - ayGunSayisi + 1;
+      ayTemp = ay + 1; yilTemp = yil;
+      if (ayTemp > 11) { ayTemp = 0; yilTemp++; }
+      baskaAy = true;
+    } else {
+      g = i - ilkGunIndex + 1;
+      ayTemp = ay; yilTemp = yil;
+    }
+
+    const d = new Date(yilTemp, ayTemp, g);
+    const iso = tarihISO(d);
+    const haftaGun = d.getDay();
+    const haftaSonu = haftaGun === 0 || haftaGun === 6;
+    const tat = tatilMi(iso);
+    const bugunMu = iso === bugunISO;
+
+    const cls = [
+      "ay-hucre",
+      baskaAy ? "baska-ay" : "",
+      haftaSonu ? "hafta-sonu" : "",
+      tat ? "tatil" : "",
+      bugunMu ? "bugun" : ""
+    ].filter(Boolean).join(" ");
+
+    const gunRandevular = db.randevular.filter(r =>
+      r.tarih === iso && randevuFiltredeMi(r, personelIdleri));
+    const personelBazli = {};
+    gunRandevular.forEach(r => {
+      if (!personelBazli[r.personelId]) personelBazli[r.personelId] = [];
+      personelBazli[r.personelId].push(r);
+    });
+
+    const tatilObj = db.tatiller.find(t => t.tarih === iso);
+
+    let icerik = `<div class="ay-gun-no">${g}`;
+    if (tat) icerik += `<span class="ay-tatil-etiket">🚫 TATİL</span>`;
+    icerik += `</div>`;
+
+    if (tatilObj) {
+      icerik += `<div class="ay-tatil-etiket" title="${tatilObj.aciklama.replace(/"/g,'&quot;')}">${tatilObj.aciklama.slice(0,20)}</div>`;
+    }
+
+    const personelIds = Object.keys(personelBazli);
+    const maxPersonelGoster = 2;
+    personelIds.slice(0, maxPersonelGoster).forEach(pid => {
+      const p = db.personeller.find(x => x.id === pid);
+      const hastaListesi = personelBazli[pid];
+      const cls2 = p?.unvan === "Fizik Tedavi Teknikeri" ? "tekniker" : "";
+      icerik += `<div class="ay-personel-grup">`;
+      icerik += `<div class="ay-personel-ad ${cls2}" title="${p?.ad || '?'}">${p?.ad || '?'}</div>`;
+      hastaListesi
+        .sort((a,b) => a.saat.localeCompare(b.saat))
+        .slice(0, 3)
+        .forEach(r => {
+          const h = db.hastalar.find(x => x.id === r.hastaId);
+          const cls2r = h?.tur === "Rehabilitasyon" ? "rehab" : "elektro";
+          icerik += `<div class="ay-randevu-mini ${cls2r}" title="${h?.ad || '?'} — ${r.saat}">
+                        ${r.saat.slice(0,5)} ${h?.ad || "?"}
+                     </div>`;
+        });
+      if (hastaListesi.length > 3) {
+        icerik += `<div class="ay-daha-fazla">+${hastaListesi.length - 3} hasta</div>`;
+      }
+      icerik += `</div>`;
+    });
+    if (personelIds.length > maxPersonelGoster) {
+      icerik += `<div class="ay-daha-fazla">+${personelIds.length - maxPersonelGoster} personel daha</div>`;
+    }
+
+    html += `<div class="${cls}" data-tarih="${iso}" onclick="ayGunTikla('${iso}')" title="Tıkla → haftalık görünüm">${icerik}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function ayGunTikla(iso) {
+  const d = isoToDate(iso);
+  const bugun = new Date();
+  const bazHafta = haftaBaslangici(bugun);
+  const hedefHafta = haftaBaslangici(d);
+  const farkGun = Math.round((hedefHafta - bazHafta) / (7 * 24 * 60 * 60 * 1000));
+  haftaOffset = farkGun;
+  gorunumDegistir("haftalik");
+}
+
+// ============ RANDEVU TAŞIMA MODAL ============
+function tasimaAc(randevuId) {
+  const r = db.randevular.find(x => x.id === randevuId);
+  if (!r) return;
+  aktifTasima = randevuId;
+
+  const h = db.hastalar.find(x => x.id === r.hastaId);
+  const p = db.personeller.find(x => x.id === r.personelId);
+  document.getElementById("tasimaBilgi").innerHTML =
+    `<strong>Hasta:</strong> ${h?.ad || "?"} <br>
+     <strong>Mevcut:</strong> ${tarihFormat(r.tarih)} (${gunAdi(r.tarih)}) — ${r.saat} — ${p?.ad || "?"}
+     <br><strong>Tedavi türü:</strong> ${h?.tur}`;
+
+  document.getElementById("tasimaTarih").value = r.tarih;
+  const sel = document.getElementById("tasimaSaat");
+  sel.innerHTML = "";
+  SAATLER.forEach(s => {
+    const opt = document.createElement("option");
+    opt.value = s; opt.textContent = s; if (s === r.saat) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  const gerekliUnvan = TEDAVI_PERSONEL[h.tur];
+  const pSel = document.getElementById("tasimaPersonel");
+  pSel.innerHTML = "";
+  db.personeller.filter(p => p.unvan === gerekliUnvan).forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id; opt.textContent = `${p.ad} (${p.unvan})`;
+    if (p.id === r.personelId) opt.selected = true;
+    pSel.appendChild(opt);
+  });
+
+  document.getElementById("tasimaTarih").onchange = tasimaUygunlukGuncelle;
+  sel.onchange = tasimaUygunlukGuncelle;
+  pSel.onchange = tasimaUygunlukGuncelle;
+  tasimaUygunlukGuncelle();
+  document.getElementById("tasimaMsg").innerHTML = "";
+  document.getElementById("tasimaModal").classList.add("open");
+}
+
+function tasimaUygunlukGuncelle() {
+  const tarih = document.getElementById("tasimaTarih").value;
+  const saat = document.getElementById("tasimaSaat").value;
+  const personelId = document.getElementById("tasimaPersonel").value;
+  const msg = document.getElementById("tasimaMsg");
+  msg.innerHTML = "";
+  if (!tarih || !saat || !personelId) return;
+  if (!calismaGunuMu(tarih)) { msg.innerHTML = '<div class="msg err">Hafta sonu seçilemez.</div>'; return; }
+  if (tatilMi(tarih)) { msg.innerHTML = '<div class="msg err">Bu tarih resmi tatil.</div>'; return; }
+  const kap = personelKapasite(personelId);
+  const doluluk = personelSlotDoluluk(personelId, tarih, saat, aktifTasima);
+  if (doluluk >= kap) {
+    msg.innerHTML = `<div class="msg err">Personel bu tarih/saatte dolu (${doluluk}/${kap}).</div>`;
+  } else {
+    msg.innerHTML = `<div class="msg info">✅ ${doluluk}/${kap} dolu · Yer var</div>`;
+  }
+}
+
+function tasimaOnayla() {
+  const r = db.randevular.find(x => x.id === aktifTasima);
+  const h = db.hastalar.find(x => x.id === r.hastaId);
+  const tarih = document.getElementById("tasimaTarih").value;
+  const saat = document.getElementById("tasimaSaat").value;
+  const personelId = document.getElementById("tasimaPersonel").value;
+  const msg = document.getElementById("tasimaMsg");
+
+  if (!calismaGunuMu(tarih)) { msg.innerHTML = '<div class="msg err">Hafta sonu seçilemez.</div>'; return; }
+  if (tatilMi(tarih)) { msg.innerHTML = '<div class="msg err">Resmi tatil.</div>'; return; }
+  if (!personelId) { msg.innerHTML = '<div class="msg err">Personel seçin.</div>'; return; }
+  const kap = personelKapasite(personelId);
+  if (!personelSlotUygunMu(personelId, tarih, saat, r.id)) {
+    msg.innerHTML = `<div class="msg err">Personel dolu (${kap}/${kap}).</div>`; return;
+  }
+
+  r.tarih = tarih; r.saat = saat; r.personelId = personelId;
+  kaydet(); modalKapat();
+  haftaGoster(); ayGoster();
+  hastaPlaniGoster(); renderHastalar();
+  bildir(`✅ ${h.ad} taşındı → ${tarihFormat(tarih)} ${saat}.`, "ok", 3500);
+}
+
+function tasimaIptalEt() {
+  if (!confirm("Bu randevu iptal edilsin mi? (Hastanın diğer randevuları etkilenmez)")) return;
+  const r = db.randevular.find(x => x.id === aktifTasima);
+  const h = db.hastalar.find(x => x.id === r.hastaId);
+  db.randevular = db.randevular.filter(x => x.id !== aktifTasima);
+  kaydet(); modalKapat();
+  haftaGoster(); ayGoster();
+  hastaPlaniGoster(); renderHastalar();
+  if (h) bildir(`🗑️ ${h.ad} randevusu iptal edildi.`, "info", 3000);
+}
+
+function modalKapat() {
+  document.getElementById("tasimaModal").classList.remove("open");
+  aktifTasima = null;
+}
+
+// ============ RAPOR ============
+function renderRaporHastaSelect() {
+  const sel = document.getElementById("raporHasta");
+  const onceki = sel.value;
+  sel.innerHTML = '<option value="">-- Hasta Seç --</option>';
+
+  // Elektroterapi grubu
+  const eOptGroup = document.createElement("optgroup");
+  eOptGroup.label = "⚡ Elektroterapi";
+  db.hastalar.filter(h => h.tur === "Elektroterapi").forEach(h => {
+    const p = db.personeller.find(x => x.id === h.personelId);
+    const opt = document.createElement("option");
+    opt.value = h.id;
+    opt.textContent = `${h.ad}${p ? ' — ' + p.ad : ''} — ${h.saat || ''}`;
+    eOptGroup.appendChild(opt);
+  });
+  if (eOptGroup.children.length > 0) sel.appendChild(eOptGroup);
+
+  // Rehabilitasyon grubu
+  const rOptGroup = document.createElement("optgroup");
+  rOptGroup.label = "🤸 Rehabilitasyon";
+  db.hastalar.filter(h => h.tur === "Rehabilitasyon").forEach(h => {
+    const p = db.personeller.find(x => x.id === h.personelId);
+    const opt = document.createElement("option");
+    opt.value = h.id;
+    opt.textContent = `${h.ad}${p ? ' — ' + p.ad : ''} — ${h.saat || ''}`;
+    rOptGroup.appendChild(opt);
+  });
+  if (rOptGroup.children.length > 0) sel.appendChild(rOptGroup);
+
+  if (onceki) sel.value = onceki;
+}
+
+function hastaPlaniGoster() {
+  const id = document.getElementById("raporHasta").value;
+  const div = document.getElementById("raporTable");
+  if (!id) { div.innerHTML = '<p class="small-note">Hasta seçin.</p>'; return; }
+  const h = db.hastalar.find(x => x.id === id);
+  const personel = db.personeller.find(x => x.id === h.personelId);
+  const randevular = db.randevular
+    .filter(r => r.hastaId === id)
+    .sort((a,b) => (a.tarih+a.saat).localeCompare(b.tarih+b.saat));
+
+  const badge = h.tur === "Elektroterapi" ? "⚡ Elektroterapi" : "🤸 Rehabilitasyon";
+  const etiket = h.tur === "Elektroterapi" ? "Tekniker" : "Fizyoterapist";
+
+  let html = `
+    <h2>📋 Hasta Randevu Planı</h2>
+    <p><strong>Hasta:</strong> ${h.ad} &nbsp;|&nbsp;
+       <strong>Tedavi:</strong> ${badge} &nbsp;|&nbsp;
+       <strong>${etiket}:</strong> ${personel ? personel.ad : '—'} &nbsp;|&nbsp;
+       <strong>Seans Saati:</strong> ${h.saat || '—'} &nbsp;|&nbsp;
+       <strong>Toplam Seans:</strong> ${h.seansSayisi} &nbsp;|&nbsp;
+       <strong>Başlangıç:</strong> ${tarihFormat(h.baslangic)} (${gunAdi(h.baslangic)})</p>`;
+  if (h.not) {
+    html += `<p style="background:#fef3c7; padding:8px; border-radius:6px">
+             <strong>📝 Not:</strong> ${escapeHtml(h.not).replace(/\n/g,'<br>')}</p>`;
+  }
+  html += `<p class="small-note">Lütfen aşağıdaki tarih ve saatlerde geliniz.</p>
+    <table><thead><tr>
+      <th>#</th><th>Tarih</th><th>Gün</th><th>Saat</th><th>${etiket}</th><th class="no-print">İşlem</th>
+    </tr></thead><tbody>`;
+  randevular.forEach((r, i) => {
+    const p = db.personeller.find(x => x.id === r.personelId);
+    html += `<tr>
+      <td>${i+1}</td>
+      <td>${tarihFormat(r.tarih)}</td>
+      <td>${gunAdi(r.tarih)}</td>
+      <td>${r.saat}</td>
+      <td>${p ? p.ad : "?"}</td>
+      <td class="no-print">
+        <button class="small" onclick="tasimaAc('${r.id}')">🔄 Taşı</button>
+      </td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  div.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function yazdir() {
+  const id = document.getElementById("raporHasta").value;
+  if (!id) { bildir("Önce hasta seçin.", "err"); return; }
+  hastaPlaniGoster();
+  window.print();
+}
+
+// ============ CSV ============
+function csvIndir(dosyaAdi, satirlar) {
+  const csv = "\uFEFF" + satirlar.map(s => s.map(c => `"${String(c).replace(/"/g,'""')}"`).join(";")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = dosyaAdi; a.click();
+}
+
+function hastaPlaniCSV() {
+  const id = document.getElementById("raporHasta").value;
+  if (!id) { bildir("Hasta seçin.", "err"); return; }
+  const h = db.hastalar.find(x => x.id === id);
+  const randevular = db.randevular
+    .filter(r => r.hastaId === id)
+    .sort((a,b) => (a.tarih+a.saat).localeCompare(b.tarih+b.saat));
+  const satirlar = [["Sıra","Hasta","Tedavi","Tarih","Gün","Saat","Personel","Unvan"]];
+  randevular.forEach((r, i) => {
+    const p = db.personeller.find(x => x.id === r.personelId);
+    satirlar.push([i+1, h.ad, h.tur, tarihFormat(r.tarih), gunAdi(r.tarih), r.saat, p?p.ad:"", p?p.unvan:""]);
+  });
+  csvIndir(`randevu_${h.ad.replace(/\s+/g,'_')}.csv`, satirlar);
+}
+
+function tumRandevularCSV() {
+  const satirlar = [["Hasta","Tedavi","Tarih","Gün","Saat","Personel","Unvan"]];
+  db.randevular
+    .sort((a,b) => (a.tarih+a.saat).localeCompare(b.tarih+b.saat))
+    .forEach(r => {
+      const h = db.hastalar.find(x => x.id === r.hastaId);
+      const p = db.personeller.find(x => x.id === r.personelId);
+      satirlar.push([h?h.ad:"", h?h.tur:"", tarihFormat(r.tarih), gunAdi(r.tarih),
+                     r.saat, p?p.ad:"", p?p.unvan:""]);
+    });
+  csvIndir("tum_randevular.csv", satirlar);
+}
+
+// ============ JSON ============
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `fiziktedavi_yedek_${tarihISO(new Date())}.json`;
+  a.click();
+  bildir("💾 JSON yedek indirildi.", "info", 3000);
+}
+
+function importJSON(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const veri = JSON.parse(ev.target.result);
+      if (!confirm("Mevcut veriler silinip yedek yüklenecek. Devam?")) return;
+      db = veri;
+      db.personeller ||= []; db.hastalar ||= []; db.tatiller ||= []; db.randevular ||= [];
+      kaydet(); renderAll();
+      bildir("✅ Veriler yüklendi.", "ok", 4000);
+    } catch(err) { bildir("❌ Geçersiz JSON dosyası.", "err"); }
+  };
+  reader.readAsText(f); e.target.value = "";
+}
+
+// ============ TABS ============
+document.querySelectorAll(".tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("panel-" + t.dataset.tab).classList.add("active");
+    if (t.dataset.tab === "rapor") hastaPlaniGoster();
+    if (t.dataset.tab === "takvim") {
+      if (takvimGorunum === "haftalik") haftaGoster(); else ayGoster();
+    }
+  };
+});
+
+// ============ BAŞLAT ============
+function renderAll() {
+  renderPersonel(); renderHastalar(); renderTatiller();
+  renderRaporHastaSelect(); personelDropdownGuncelle(); personelFiltreDoldur();
+  saatDropdownGuncelle();
+  takvimFiltreDegistir(takvimFiltre);
+  hastaPlaniGoster();
+}
+
+yukle();
+if (db.personeller.length === 0) {
+  db.personeller = [
+    { id: uid(), ad: "Fizyoterapist 1", unvan: "Fizyoterapist" },
+    { id: uid(), ad: "Fizyoterapist 2", unvan: "Fizyoterapist" },
+    { id: uid(), ad: "Tekniker 1", unvan: "Fizik Tedavi Teknikeri" },
+    { id: uid(), ad: "Tekniker 2", unvan: "Fizik Tedavi Teknikeri" }
+  ];
+  kaydet();
+}
+if (db.tatiller.length === 0) {
+  db.tatiller = [
+    { id: uid(), tarih: "2025-01-01", aciklama: "Yılbaşı" },
+    { id: uid(), tarih: "2025-04-23", aciklama: "Ulusal Egemenlik ve Çocuk Bayramı" },
+    { id: uid(), tarih: "2025-05-01", aciklama: "İşçi Bayramı" },
+    { id: uid(), tarih: "2025-05-19", aciklama: "Atatürk'ü Anma, Gençlik ve Spor Bayramı" },
+    { id: uid(), tarih: "2025-07-15", aciklama: "Demokrasi ve Millî Birlik Günü" },
+    { id: uid(), tarih: "2025-08-30", aciklama: "Zafer Bayramı" },
+    { id: uid(), tarih: "2025-10-29", aciklama: "Cumhuriyet Bayramı" }
+  ];
+  kaydet();
+}
+
+renderAll();
+</script>
+</body>
+</html>
